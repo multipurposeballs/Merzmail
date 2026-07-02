@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Entschuldigungs-Mail-Generator: Attest ab Tag 1</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-width: 680px;
+    margin: 50px auto;
+    padding: 0 20px;
+    color: #1a1a1a;
+    background: #fafafa;
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 6px; }
+  p.hint { color: #666; margin-bottom: 24px; line-height: 1.5; }
+  label { display: block; font-size: 0.85rem; color: #555; margin-top: 14px; margin-bottom: 4px; }
+  input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+  }
+  button {
+    background: #d97757;
+    color: white;
+    border: none;
+    padding: 11px 22px;
+    font-size: 0.95rem;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 18px;
+    margin-right: 8px;
+  }
+  button.secondary {
+    background: white;
+    color: #d97757;
+    border: 1px solid #d97757;
+  }
+  #karte {
+    margin-top: 26px;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+    border: 1px solid #e5e5e5;
+  }
+  #betreffZeile { font-weight: 600; margin-bottom: 10px; }
+  #bodyText { white-space: pre-wrap; line-height: 1.6; }
+  #versandZeile { margin-top: 18px; }
+  .info {
+    margin-top: 30px;
+    font-size: 0.82rem;
+    color: #888;
+    line-height: 1.5;
+    border-top: 1px solid #e5e5e5;
+    padding-top: 16px;
+  }
+  .kopiert { color: #2a8a4a; font-size: 0.85rem; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Entschuldigung dich beim Bundeskanzler</h1>
+<p class="hint">
+
+</p>
+
+<label for="nameFeld">Dein Name (für die Signatur, optional)</label>
+<input type="text" id="nameFeld" placeholder="z. B. Max Mustermann" />
+
+<button onclick="generiere()">Neue Mail generieren</button>
+
+<div id="karte" style="display:none">
+  <div id="betreffZeile"></div>
+  <div id="bodyText"></div>
+
+  <div id="versandZeile">
+    <button class="secondary" onclick="kopieren()">Text kopieren</button>
+    <a id="mailtoLink" href="#"><button class="secondary">Im E-Mail-Programm öffnen</button></a>
+    <span class="kopiert" id="kopiertHinweis"></span>
+  </div>
+</div>
+
+<div class="info">
+  Offizielle Kontaktwege zum Bundeskanzler: dienstliche Adresse laut Impressum
+  <strong>friedrich.merz@bundestag.de</strong>, oder das offizielle Kontaktformular unter
+  <a href="https://www.bundeskanzler.de/bk-de/service/kontakt/kontakt-formular" target="_blank">bundeskanzler.de/service/kontakt</a>.
+  Bitte bleib auch im Protest sachlich und ohne Beleidigungen — dann kommt die Kritik
+  auch besser an.
+</div>
+
+<script>
+function zufall(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function mische(arr) {
+  const k = [...arr];
+  for (let i = k.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [k[i], k[j]] = [k[j], k[i]];
+  }
+  return k;
+}
+function nOhneWiederholung(arr, n) { return mische(arr).slice(0, n); }
+
+function heutigesDatum() {
+  return new Date().toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+}
+
+// ---------- Betreffzeilen: viele unabhängige Bausteine für hohe Varianz ----------
+const betreffVorlagen = [
+  "Aufrichtige Entschuldigung für meine Erkältung vom {DATUM}",
+  "In eigener Sache: Krankheitsbedingte Belastung der Volkswirtschaft ab {DATUM}",
+  "Entschuldigung für meinen Krankenstand seit {DATUM}",
+  "Mitteilung über eine wirtschaftsschädigende Erkrankung, {DATUM}",
+  "Ich bedaure zutiefst: krank seit {DATUM}",
+  "Vorsorgliche Entschuldigung für meine Genesungszeit ({DATUM})",
+  "Betrifft: Attestpflicht und mein schlechtes Gewissen, {DATUM}",
+  "Ein Bürger entschuldigt sich für seinen Schnupfen ({DATUM})",
+  "Zur Sicherheit: Ich bin seit {DATUM} krank und schäme mich",
+  "Standortnachteil durch Kratzen im Hals, ab {DATUM}",
+  "Meldung eines volkswirtschaftlichen Störfalls: meine Grippe, {DATUM}",
+  "In größter Demut: mein Immunsystem hat versagt ({DATUM})",
+  "Entschuldigung im Namen meiner Bronchien, {DATUM}",
+  "Wettbewerbsnachteil durch Fieber — Stellungnahme vom {DATUM}",
+  "Bedauern über unfreiwillige Abwesenheit ab {DATUM}",
+  "Ich gelobe Besserung: gesund zu werden, ab {DATUM}",
+  "Zur Attest-Pflicht: eine persönliche Entschuldigung, {DATUM}",
+  "Krankschreibung als Bürgerpflicht — mein Beitrag vom {DATUM}",
+  "Höflicher Hinweis auf meine Erkrankung seit {DATUM}",
+  "Reuiges Schreiben eines kranken Steuerzahlers, {DATUM}",
+  "Selbstanzeige wegen Grippe, wirksam ab {DATUM}",
+  "Bedauerlicher Vorfall: mein Kreislauf, {DATUM}",
+  "Konjunkturrisiko Erkältung — mein Beitrag vom {DATUM}",
+  "Persönliche Rechtfertigung für Fieber seit {DATUM}",
+  "Um Entschuldigung wird gebeten: Migräne ab {DATUM}",
+  "Attestpflicht erfüllt, Gewissen beruhigt — Stand {DATUM}",
+  "Zerknirschte Mitteilung eines erkälteten Arbeitnehmers, {DATUM}",
+  "Ich bitte um Nachsicht für meine Magen-Darm-Grippe, {DATUM}",
+  "Ehrliche Beichte: krankgeschrieben seit {DATUM}",
+  "Volkswirtschaftliche Bedenken wegen meines Rückens, {DATUM}",
+  "Entschuldigung im Voraus für die Wartezimmer-Belastung, {DATUM}",
+  "Mit Bedauern: mein Hals streikt seit {DATUM}",
+  "Untertänigst: eine Erkältung meldet sich, {DATUM}",
+  "Pflichtbewusste Selbstmeldung: krank ab {DATUM}",
+  "Ein Fiebermesser als Mahnmal — Notiz vom {DATUM}",
+  "Entschuldigung für entgangene Wertschöpfung, {DATUM}",
+  "Bitte um Verständnis: Erkältungsviren kennen keine Haushaltsdisziplin, {DATUM}",
+  "Meldepflichtige Erkrankung gemäß neuer Regelung, {DATUM}",
+  "Aufrichtig zerknirscht: mein Immunsystem, {DATUM}"
+];
+
+// ---------- Anrede ----------
+const anreden = [
+  "Sehr geehrter Herr Bundeskanzler,",
+  "Sehr geehrter Herr Merz,",
+  "Sehr geehrter Herr Bundeskanzler Merz,"
+];
+
+// ---------- Einstiege ----------
+const einstiege = [
+  "hiermit möchte ich mich in aller Form dafür entschuldigen, dass ich seit dem {DATUM} krank bin.",
+  "mit diesem Schreiben bekenne ich mich zu meiner Erkrankung, die am {DATUM} begonnen hat.",
+  "es fällt mir nicht leicht, dies zuzugeben, aber seit dem {DATUM} bin ich außer Gefecht gesetzt — krankheitsbedingt.",
+  "leider muss ich Ihnen mitteilen, dass ich seit dem {DATUM} den Anforderungen eines gesunden Wirtschaftsstandorts nicht gerecht werde.",
+  "in Anbetracht der heute beschlossenen Neuregelung fühle ich mich verpflichtet, mich für meinen Gesundheitszustand seit dem {DATUM} zu entschuldigen."
+];
+
+// ---------- Hauptgedanken (Pool, 2-3 werden zufällig gewählt) ----------
+const hauptgedanken = [
+  "Mir ist bewusst, dass jeder einzelne Hustenanfall potenziell den Wettbewerbsvorteil des Standorts Deutschland gefährdet.",
+  "Ich habe erwogen, trotz Fieber zur Arbeit zu erscheinen, wollte aber die Kolleginnen und Kollegen nicht unnötig anstecken.",
+  "Natürlich werde ich der neuen Attestpflicht selbstverständlich nachkommen und meine Hausarztpraxis zusätzlich belasten.",
+  "Es beruhigt mich sehr, dass mein Husten künftig amtlich dokumentiert wird — Transparenz ist schließlich wichtig.",
+  "Ich verstehe vollkommen, dass der Krankenstand als Wettbewerbsnachteil gilt, und bemühe mich redlich, möglichst schnell wieder zu funktionieren.",
+  "Mir ist klar, dass mein Körper hier offenbar unsolidarisch gegenüber der deutschen Wirtschaft gehandelt hat.",
+  "Ich habe größtes Verständnis dafür, dass frühere Regelungen wie die telefonische Krankschreibung offenbar zu bequem waren.",
+  "Selbstverständlich nehme ich in Kauf, dass mein Arztbesuch am ersten Krankheitstag auch anderen Patientinnen und Patienten die Wartezeit verlängert.",
+  "Ich gelobe, in Zukunft nur noch außerhalb der Arbeitszeit krank zu werden, sofern medizinisch irgendwie planbar.",
+  "Es tut mir leid, dass mein Immunsystem sich nicht an den Konjunkturzyklus hält.",
+  "Ich versichere Ihnen, dass ich an meiner Belastbarkeit arbeite, auch wenn Viren sich bekanntlich wenig um Standortpolitik scheren.",
+  "Mir ist bewusst, dass ein Attest ab Tag eins vor allem eines beweist: Vertrauen in die Bürgerinnen und Bürger.",
+  "Ich entschuldige mich zusätzlich dafür, dass mein Arztbesuch nun auch Menschen mit ernsthafteren Beschwerden im Wartezimmer Platz wegnimmt.",
+  "Es ist mir unangenehm, dass meine Erkältung offenbar ein größeres bürokratisches Ausmaß annimmt als ursprünglich gedacht."
+];
+
+// ---------- Abschlüsse ----------
+const abschluesse = [
+  "Ich hoffe auf Ihr Verständnis und wünsche mir baldige Genesung — im Sinne des Wirtschaftsstandorts Deutschland.",
+  "Für die entstandenen Unannehmlichkeiten bitte ich um Nachsicht und werde mein Bestes geben, schnell wieder einsatzfähig zu sein.",
+  "In der Hoffnung, dass mein Attest die Bürokratie nicht über Gebühr strapaziert, verbleibe ich mit den besten Grüßen.",
+  "Ich versichere, mich um zügige Genesung zu bemühen, ganz im Sinne der neuen Regelung.",
+  "Mit aufrichtigem Bedauern über meinen aktuellen Gesundheitszustand und freundlichen Grüßen."
+];
+
+const grussformeln = ["Mit freundlichen Grüßen", "Hochachtungsvoll", "Mit vorzüglicher Hochachtung"];
+
+function generiere() {
+  const datum = heutigesDatum();
+  const name = document.getElementById("nameFeld").value.trim() || "Eine besorgte Bürgerin / ein besorgter Bürger";
+
+  const betreff = zufall(betreffVorlagen).replaceAll("{DATUM}", datum);
+  const anrede = zufall(anreden);
+  const einstieg = zufall(einstiege).replaceAll("{DATUM}", datum);
+  const anzahl = Math.random() < 0.5 ? 2 : 3;
+  const hauptteil = nOhneWiederholung(hauptgedanken, anzahl).join(" ");
+  const abschluss = zufall(abschluesse);
+  const gruss = zufall(grussformeln);
+
+  const body =
+    `${anrede}\n\n${einstieg} ${hauptteil}\n\n${abschluss}\n\n${gruss}\n${name}`;
+
+  document.getElementById("betreffZeile").textContent = "Betreff: " + betreff;
+  document.getElementById("bodyText").textContent = body;
+  document.getElementById("karte").style.display = "block";
+  document.getElementById("kopiertHinweis").textContent = "";
+
+  const mailto = "mailto:friedrich.merz@bundestag.de"
+    + "?subject=" + encodeURIComponent(betreff)
+    + "&body=" + encodeURIComponent(body);
+  document.getElementById("mailtoLink").href = mailto;
+}
+
+function kopieren() {
+  const betreff = document.getElementById("betreffZeile").textContent;
+  const body = document.getElementById("bodyText").textContent;
+  navigator.clipboard.writeText(betreff + "\n\n" + body).then(() => {
+    document.getElementById("kopiertHinweis").textContent = "Kopiert!";
+  });
+}
+
+generiere();
+</script>
+</body>
+</html>
